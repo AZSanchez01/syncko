@@ -69,7 +69,7 @@ class ClassSlot {
   }
 }
 
-/// One real-date instance of a recurring class slot. Not saved to SQLite.
+// One real-date instance of a recurring class slot. Not saved to SQLite
 class ClassOccurrence {
   final Course course;
   final ClassSlot slot;

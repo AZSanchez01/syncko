@@ -7,7 +7,7 @@ import '../models/event.dart';
 import '../models/task.dart';
 import '../models/time_slot.dart';
 
-/// MyCourses shows one fixed week. Monday 1 Jan 2024 is a Monday.
+// MyCourses shows one fixed week. Monday 1 Jan 2024 is a Monday
 final DateTime referenceMonday = DateTime(2024, 1, 1);
 
 class CalendarController {

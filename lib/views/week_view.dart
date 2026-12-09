@@ -59,7 +59,7 @@ class _WeekViewState extends State<WeekView> {
     setState(() {
       kalenderController.viewConfiguration = weekConfigFor(days);
     });
-    // Re-jump because swapping viewConfiguration ignores initialDateTime.
+    // Re-jump because swapping viewConfiguration ignores initialDateTime
     kalenderController.jumpToDate(weekInitialDateFor(days));
   }
 
@@ -84,7 +84,7 @@ class _WeekViewState extends State<WeekView> {
     } else if (item.type == ItemType.event) {
       showItemForm(context, eventId: item.sourceId);
     }
-    // Classes are edited from the Courses tab.
+    // Classes are edited from the Courses tab
   }
 
   void _addItem() {

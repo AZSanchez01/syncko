@@ -48,7 +48,7 @@ class NotificationController with WidgetsBindingObserver {
   DateTime _lastCatchUpAt = DateTime.now().subtract(_catchUpWindow);
   bool _observingLifecycle = false;
 
-  // Queues the latest tasks/events if a reschedule is already running.
+  // Queues the latest tasks/events if a reschedule is already running
   List<Task>? _pendingRescheduleTasks;
   List<Event>? _pendingRescheduleEvents;
   bool _rescheduling = false;
@@ -102,7 +102,7 @@ class NotificationController with WidgetsBindingObserver {
             AndroidFlutterLocalNotificationsPlugin
           >();
       await android?.requestNotificationsPermission();
-      // Skip exact alarm permission so we don't jump out to system settings.
+      // Skip exact alarm permission so we don't jump out to system settings
       await _plugin
           .resolvePlatformSpecificImplementation<
             IOSFlutterLocalNotificationsPlugin
@@ -113,7 +113,7 @@ class NotificationController with WidgetsBindingObserver {
     }
   }
 
-  /// Sends an immediate local notification to verify permissions and channels.
+  // Sends an immediate local notification to verify permissions and channels
   Future<bool> showTestNotification() async {
     if (!_supported || !_ready) return false;
 
@@ -277,7 +277,7 @@ class NotificationController with WidgetsBindingObserver {
     _lastCatchUpAt = now;
   }
 
-  /// Replaces all pending notifications with the soonest upcoming reminders.
+  // Replaces all pending notifications with the soonest upcoming reminders
   Future<void> rescheduleAll(List<Task> tasks, List<Event> events) async {
     if (!_ready) return;
 

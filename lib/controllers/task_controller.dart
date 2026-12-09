@@ -12,7 +12,7 @@ class TaskController {
     return null;
   }
 
-  /// Ensures every task has a due date and reminders enabled.
+  // Ensures every task has a due date and reminders enabled
   void ensureRemindersAndDueDates() {
     final now = DateTime.now();
     final fallback = DateTime(now.year, now.month, now.day + 1, 23, 59);
@@ -39,7 +39,7 @@ class TaskController {
     return null;
   }
 
-  /// Flips completion for [id]. Returns false when the task is unknown.
+  // Flips completion for id. Returns false if the task is unknown
   bool toggleDone(String id) {
     final Task? t = findById(id);
     if (t == null) return false;
@@ -48,7 +48,7 @@ class TaskController {
     return true;
   }
 
-  /// Updates a task after dragging or resizing it on the calendar.
+  // Updates a task after dragging or resizing it on the calendar
   String? move(String id, DateTime start, DateTime end) {
     final Task? t = findById(id);
     if (t == null) return null;
@@ -92,8 +92,8 @@ class TaskController {
     }
   }
 
-  /// Incomplete tasks, optionally filtered, sorted nearest to farthest by scheduled time,
-  /// unscheduled last, then by createdAt.
+  // Incomplete tasks, optionally filtered, sorted nearest to farthest by scheduled time,
+  // unscheduled last, then by createdAt
   List<Task> listFor(TaskPriority? filter) {
     List<Task> filtered = [];
     for (Task t in items) {

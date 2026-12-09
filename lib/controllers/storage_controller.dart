@@ -15,8 +15,8 @@ class StorageController {
   Database? _db;
   bool get isReady => _db != null;
 
-  /// Opens the SQLite database. Background isolates should pass
-  /// `singleInstance: false, readOnly: true` to avoid closing the main DB.
+  // Opens the SQLite database. Background isolates should pass
+  // singleInstance: false, readOnly: true to avoid closing the main DB
   Future<void> open({bool singleInstance = true, bool readOnly = false}) async {
     try {
       String dbPath = join(await getDatabasesPath(), 'study_flow.db');
@@ -52,7 +52,7 @@ class StorageController {
     _db = null;
   }
 
-  /// Flushes web IndexedDB storage so writes persist before the tab closes.
+  // Flushes web IndexedDB storage so writes persist before the tab closes
   Future<void> flush() async {
     if (!kIsWeb || _db == null) return;
     await databaseFactory.readDatabaseBytes(_db!.path);
@@ -126,7 +126,7 @@ class StorageController {
     int oldVersion,
     int newVersion,
   ) async {
-    // Version 1 is initial schema.
+    // Version 1 is initial schema
   }
 
   // Load
@@ -208,7 +208,7 @@ class StorageController {
     final db = _db;
     if (db == null) return;
 
-    // Update in place instead of REPLACE so class_slots aren't cascade-deleted.
+    // Update in place instead of REPLACE so class_slots aren't cascade-deleted
     await db.transaction((txn) async {
       final updated = await txn.update(
         'courses',

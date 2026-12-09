@@ -12,14 +12,14 @@ import 'controllers/task_controller.dart';
 
 const String notificationRescheduleTask = 'rescheduleNotifications';
 
-// Matches the BGTaskScheduler identifier in Info.plist and AppDelegate.
+// Matches the BGTaskScheduler identifier in Info.plist and AppDelegate
 const String notificationReschedulePeriodicId =
     'com.example.syncko.notification-reschedule';
 
 @pragma('vm:entry-point')
 void notificationRescheduleCallback() {
   Workmanager().executeTask((task, inputData) async {
-    // Android delivers the task name; iOS delivers the periodic unique name.
+    // Android delivers the task name; iOS delivers the periodic unique name
     if (task != notificationRescheduleTask &&
         task != notificationReschedulePeriodicId) {
       return true;
@@ -31,8 +31,8 @@ void notificationRescheduleCallback() {
       DartPluginRegistrant.ensureInitialized();
 
       storage = StorageController();
-    // Bail out if the DB can't be opened so we don't wipe existing reminders.
-    if (!await _openWithRetry(storage)) return false;
+      // Bail out if the DB can't be opened so we don't wipe existing reminders
+      if (!await _openWithRetry(storage)) return false;
 
       final tasks = TaskController();
       final events = EventController();
@@ -56,8 +56,8 @@ void notificationRescheduleCallback() {
   });
 }
 
-/// Opens a separate read-only DB connection with retries so closing it
-/// does not affect the foreground app's database.
+// Opens a separate read-only DB connection with retries so closing it
+// does not affect the foreground app's database
 Future<bool> _openWithRetry(StorageController storage) async {
   for (int attempt = 0; attempt < 3; attempt++) {
     await storage.open(singleInstance: false, readOnly: true);

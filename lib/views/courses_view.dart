@@ -39,7 +39,7 @@ class _CoursesViewState extends State<CoursesView> {
         days,
       );
     });
-    // Re-jump because swapping viewConfiguration ignores initialDateTime.
+    // Re-jump because swapping viewConfiguration ignores initialDateTime
     kalenderController.jumpToDate(referenceMonday);
   }
 

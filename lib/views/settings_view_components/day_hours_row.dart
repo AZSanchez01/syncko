@@ -5,7 +5,7 @@ import '../global_components/app_theme.dart';
 import '../global_components/picker_widgets.dart';
 import 'time_chip.dart';
 
-/// One weekday row in the Scheduling Hours card.
+// One weekday row in the Scheduling Hours card
 class DayHoursRow extends StatelessWidget {
   static const List<String> weekdayNames = [
     'Monday',
@@ -17,7 +17,7 @@ class DayHoursRow extends StatelessWidget {
     'Sunday',
   ];
 
-  /// [index] is 0-based: Monday is 0, Sunday is 6.
+  // index is 0-based: Monday is 0, Sunday is 6
   final int index;
   final VoidCallback onChanged;
 

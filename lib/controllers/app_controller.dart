@@ -29,7 +29,7 @@ class AppController extends ChangeNotifier {
 
   String newId() => DateTime.now().microsecondsSinceEpoch.toString();
 
-  // Pre-delete snapshot used to restore exact task slots on Undo.
+  // Pre-delete snapshot used to restore exact task slots on Undo
   List<Task>? _undoTasks;
   int _changeSeq = 0;
   int _undoSeq = -1;
@@ -74,7 +74,7 @@ class AppController extends ChangeNotifier {
     tasks.applySchedule(result);
   }
 
-  /// Runs the scheduler manually, even when auto-rebalance is off.
+  // Runs the scheduler manually, even when auto-rebalance is off
   Future<String> rebalance() async {
     _runScheduler();
     await _saveAndRefresh();
@@ -110,7 +110,7 @@ class AppController extends ChangeNotifier {
       slots: courses.slots,
       courses: courses.courses,
     );
-    // Refresh the UI before waiting on disk writes.
+    // Refresh the UI before waiting on disk writes
     notifyListeners();
     await storage.saveTasks(tasks.items);
     await storage.flush();
@@ -138,7 +138,7 @@ class AppController extends ChangeNotifier {
     );
   }
 
-  /// Removes a task and returns it so the caller can show an Undo action.
+  // Removes a task and returns it so the caller can show an Undo action
   Future<Task?> deleteTask(String id) async {
     final Task? removed = tasks.findById(id);
     if (removed == null) return null;
@@ -158,7 +158,7 @@ class AppController extends ChangeNotifier {
         _undoSeq == _changeSeq &&
         snapshot.any((t) => t.id == task.id);
     if (canRestore) {
-      // Restore the exact pre-delete task list without re-running the scheduler.
+      // Restore the exact pre-delete task list without re-running the scheduler
       tasks.items
         ..clear()
         ..addAll(_copySnapshot(snapshot));
@@ -176,7 +176,7 @@ class AppController extends ChangeNotifier {
     await _afterChange();
   }
 
-  /// Moves or resizes a task from the week view.
+  // Moves or resizes a task from the week view
   Future<String> moveTask(String id, DateTime start, DateTime end) async {
     final String? message = tasks.move(id, start, end);
     if (message == null) return '';
@@ -259,7 +259,7 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> deleteCourse(String id) async {
-    // Reassign tasks from the deleted course to 'other'.
+    // Reassign tasks from the deleted course to 'other'
     for (Task t in tasks.items) {
       if (t.courseId == id) t.courseId = 'other';
     }
@@ -292,7 +292,7 @@ class AppController extends ChangeNotifier {
     await settingsChanged();
   }
 
-  /// Requests notification permission once on first launch, then schedules reminders.
+  // Requests notification permission once on first launch, then schedules reminders
   Future<void> requestNotificationsOnce() async {
     if (settings.value.askedNotifications) return;
     settings.update((s) => s.askedNotifications = true);
@@ -302,7 +302,7 @@ class AppController extends ChangeNotifier {
       await notifications.askPermission();
       await notifications.rescheduleAll(tasks.items, events.items);
     } catch (_) {
-      // Ignore permission or scheduling errors on startup.
+      // Ignore permission or scheduling errors on startup
     }
   }
 

@@ -7,7 +7,7 @@ import '../global_components/app_theme.dart';
 import '../global_components/calendar_tiles.dart';
 import 'courses_day_header.dart';
 
-/// Weekly course timetable.
+// Weekly course timetable
 class CoursesCalendar extends StatelessWidget {
   final KalenderController controller;
   final void Function(int weekday, int startMin, int endMin) onCreate;

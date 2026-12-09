@@ -19,7 +19,7 @@ class _PassResult {
 }
 
 class SchedulerController {
-  /// Returns the end date of the current planning window.
+  // Returns the end datetime of the current planning window
   DateTime horizonEndFor(DateTime now, AppSettings settings) {
     DateTime start = roundUpToGrid(now);
     return DateTime(
@@ -29,6 +29,110 @@ class SchedulerController {
     );
   }
 
+  // Find busy time slots (events, classes, fixed tasks)
+  List<TimeSlot> _collectBusy(
+    List<Task> tasks,
+    List<Event> events,
+    List<ClassOccurrence> classes,
+    AppSettings settings,
+  ) {
+    List<TimeSlot> busy = [];
+    for (Event e in events) {
+      Duration gap = Duration(minutes: e.bufferMin);
+      busy.add(TimeSlot(e.start.subtract(gap), e.end.add(gap)));
+    }
+    Duration classGap = Duration(minutes: settings.classGapMin);
+    for (ClassOccurrence c in classes) {
+      busy.add(TimeSlot(c.start.subtract(classGap), c.end.add(classGap)));
+    }
+    for (Task t in tasks) {
+      if (t.scheduledStart == null || t.scheduledEnd == null) continue;
+      if (t.isCompleted) {
+        DateTime end = t.scheduledEnd!;
+        if (t.completedAt != null && t.completedAt!.isBefore(end)) {
+          end = t.completedAt!;
+        }
+        if (end.isAfter(t.scheduledStart!)) {
+          busy.add(TimeSlot(t.scheduledStart!, end));
+        }
+      } else if (!t.autoSchedule) {
+        busy.add(TimeSlot(t.scheduledStart!, t.scheduledEnd!));
+      }
+    }
+    return busy;
+  }
+
+  // Merge or connect busy timeslots (e.g. course A(start, end) and B(start, end) => (A.start, B.end))
+  List<TimeSlot> _mergeSlots(List<TimeSlot> slots) {
+    slots.sort((a, b) => a.start.compareTo(b.start));
+    List<TimeSlot> merged = [];
+    for (TimeSlot s in slots) {
+      if (merged.isNotEmpty && !s.start.isAfter(merged.last.end)) {
+        if (s.end.isAfter(merged.last.end)) {
+          merged[merged.length - 1] = TimeSlot(merged.last.start, s.end);
+        }
+      } else {
+        merged.add(s);
+      }
+    }
+    return merged;
+  }
+
+  // Builds available scheduling windows for each day up to end of window
+  List<TimeSlot> _buildHours(
+    AppSettings settings,
+    DateTime start,
+    DateTime horizonEnd,
+  ) {
+    List<TimeSlot> hours = [];
+    DateTime day = DateTime(start.year, start.month, start.day);
+    while (day.isBefore(horizonEnd)) {
+      DayHours h = settings.hoursFor(day.weekday);
+      if (h.enabled && h.endMin > h.startMin) {
+        DateTime s = atMinutes(day, h.startMin);
+        DateTime e = atMinutes(day, h.endMin);
+        if (s.isBefore(start)) s = start;
+        if (e.isAfter(s)) hours.add(TimeSlot(s, e));
+      }
+      day = DateTime(day.year, day.month, day.day + 1);
+    }
+    return hours;
+  }
+
+  // Removes busy blocks from schedule window
+  List<TimeSlot> _subtract(List<TimeSlot> hours, List<TimeSlot> busy) {
+    List<TimeSlot> free = [];
+    for (TimeSlot h in hours) {
+      DateTime cursor = h.start;
+      for (TimeSlot b in busy) {
+        if (!b.end.isAfter(cursor)) continue;
+        if (!b.start.isBefore(h.end)) break;
+        if (b.start.isAfter(cursor)) free.add(TimeSlot(cursor, b.start));
+        if (b.end.isAfter(cursor)) cursor = b.end;
+      }
+      if (cursor.isBefore(h.end)) free.add(TimeSlot(cursor, h.end));
+    }
+    return free;
+  }
+
+  // Compare by priority > due datetime > creation time > task ID 
+  int _compareTasks(Task a, Task b) {
+    if (a.priority.index != b.priority.index) {
+      return a.priority.index.compareTo(b.priority.index);
+    }
+    bool aNoDue = a.dueAt == null;
+    bool bNoDue = b.dueAt == null;
+    if (aNoDue != bNoDue) return aNoDue ? 1 : -1;
+    if (!aNoDue) {
+      int byDue = a.dueAt!.compareTo(b.dueAt!);
+      if (byDue != 0) return byDue;
+    }
+    int byCreated = a.createdAt.compareTo(b.createdAt);
+    if (byCreated != 0) return byCreated;
+    return a.id.compareTo(b.id);
+  }
+
+  // Filter and sort through tasks
   ScheduleResult buildSchedule({
     required List<Task> tasks,
     required List<Event> events,
@@ -125,77 +229,8 @@ class SchedulerController {
     }
     return result;
   }
-
-  TaskStatus statusFor(DateTime end, DateTime? due, int bufferDays) {
-    if (due == null) return TaskStatus.onTrack;
-    if (end.isAfter(due)) return TaskStatus.late;
-    if (end.isAfter(due.subtract(Duration(days: bufferDays)))) {
-      return TaskStatus.dueSoon;
-    }
-    return TaskStatus.onTrack;
-  }
-
-  int _compareTasks(Task a, Task b) {
-    if (a.priority.index != b.priority.index) {
-      return a.priority.index.compareTo(b.priority.index);
-    }
-    bool aNoDue = a.dueAt == null;
-    bool bNoDue = b.dueAt == null;
-    if (aNoDue != bNoDue) return aNoDue ? 1 : -1;
-    if (!aNoDue) {
-      int byDue = a.dueAt!.compareTo(b.dueAt!);
-      if (byDue != 0) return byDue;
-    }
-    int byCreated = a.createdAt.compareTo(b.createdAt);
-    if (byCreated != 0) return byCreated;
-    return a.id.compareTo(b.id);
-  }
-
-  _PassResult _balancedWithSafetyNet(
-    List<Task> queue,
-    List<TimeSlot> free,
-    DateTime now,
-    DateTime horizonEnd,
-    AppSettings settings,
-    Map<String, int> baseLoad,
-    _PassResult frontLoad,
-  ) {
-    Set<String> urgent = {};
-    for (int attempt = 0; attempt < 3; attempt++) {
-      _PassResult balanced = _runPass(
-        queue,
-        free,
-        now,
-        horizonEnd,
-        settings,
-        true,
-        urgent,
-        baseLoad,
-      );
-      Set<String> worse = balanced.bad.difference(frontLoad.bad);
-      if (worse.isEmpty) return balanced;
-
-      // If balancing caused missed/unscheduled tasks, front-load them and retry.
-      DateTime latestDue = now;
-      int worstTier = 0;
-      for (Task t in queue) {
-        if (!worse.contains(t.id)) continue;
-        DateTime due = t.dueAt ?? horizonEnd;
-        if (due.isAfter(latestDue)) latestDue = due;
-        if (t.priority.index > worstTier) worstTier = t.priority.index;
-      }
-      for (Task t in queue) {
-        DateTime due = t.dueAt ?? horizonEnd;
-        bool dueSoonEnough = !due.isAfter(latestDue);
-        if (worse.contains(t.id) ||
-            (dueSoonEnough && t.priority.index <= worstTier)) {
-          urgent.add(t.id);
-        }
-      }
-    }
-    return frontLoad;
-  }
-
+  
+  // Runs scheduling placement using frontload mode
   _PassResult _runPass(
     List<Task> queue,
     List<TimeSlot> freeAtStart,
@@ -256,7 +291,55 @@ class SchedulerController {
     return pass;
   }
 
-  /// Picks the earliest fitting start on the lightest-loaded day.
+  // Runs scheduling placement using balanced mode
+  // Baseline: Frontload
+  // Attempt three balanced mode schedules. Choose either baseline or the schedule with lowest number of late tasks
+  _PassResult _balancedWithSafetyNet(
+    List<Task> queue,
+    List<TimeSlot> free,
+    DateTime now,
+    DateTime horizonEnd,
+    AppSettings settings,
+    Map<String, int> baseLoad,
+    _PassResult frontLoad,
+  ) {
+    Set<String> urgent = {};
+    for (int attempt = 0; attempt < 3; attempt++) {
+      _PassResult balanced = _runPass(
+        queue,
+        free,
+        now,
+        horizonEnd,
+        settings,
+        true,
+        urgent,
+        baseLoad,
+      );
+      Set<String> worse = balanced.bad.difference(frontLoad.bad);
+      if (worse.isEmpty) return balanced;
+
+      // If balancing caused missed/unscheduled tasks, front-load them and retry
+      DateTime latestDue = now;
+      int worstTier = 0;
+      for (Task t in queue) {
+        if (!worse.contains(t.id)) continue;
+        DateTime due = t.dueAt ?? horizonEnd;
+        if (due.isAfter(latestDue)) latestDue = due;
+        if (t.priority.index > worstTier) worstTier = t.priority.index;
+      }
+      for (Task t in queue) {
+        DateTime due = t.dueAt ?? horizonEnd;
+        bool dueSoonEnough = !due.isAfter(latestDue);
+        if (worse.contains(t.id) ||
+            (dueSoonEnough && t.priority.index <= worstTier)) {
+          urgent.add(t.id);
+        }
+      }
+    }
+    return frontLoad;
+  }
+
+  // Picks the earliest fitting start on the lightest-loaded day
   DateTime? _pickBalancedStart(
     List<TimeSlot> free,
     Map<String, int> load,
@@ -298,7 +381,7 @@ class SchedulerController {
     return startOfDay[bestKey];
   }
 
-  /// Returns the earliest start in [lo, hi] that fits [minutes].
+  // Returns the earliest start in [lo, hi] that fits [minutes]
   DateTime? _firstFit(
     List<TimeSlot> free,
     DateTime lo,
@@ -313,7 +396,7 @@ class SchedulerController {
     return null;
   }
 
-  /// Removes [start, end) from the free slot list.
+  // Removes [start, end) from the free slot list
   List<TimeSlot> _removeBlock(
     List<TimeSlot> free,
     DateTime start,
@@ -337,91 +420,7 @@ class SchedulerController {
     return ((minutes + gridMinutes - 1) ~/ gridMinutes) * gridMinutes;
   }
 
-  List<TimeSlot> _collectBusy(
-    List<Task> tasks,
-    List<Event> events,
-    List<ClassOccurrence> classes,
-    AppSettings settings,
-  ) {
-    List<TimeSlot> busy = [];
-    for (Event e in events) {
-      Duration gap = Duration(minutes: e.bufferMin);
-      busy.add(TimeSlot(e.start.subtract(gap), e.end.add(gap)));
-    }
-    Duration classGap = Duration(minutes: settings.classGapMin);
-    for (ClassOccurrence c in classes) {
-      busy.add(TimeSlot(c.start.subtract(classGap), c.end.add(classGap)));
-    }
-    for (Task t in tasks) {
-      if (t.scheduledStart == null || t.scheduledEnd == null) continue;
-      if (t.isCompleted) {
-        DateTime end = t.scheduledEnd!;
-        if (t.completedAt != null && t.completedAt!.isBefore(end)) {
-          end = t.completedAt!;
-        }
-        if (end.isAfter(t.scheduledStart!)) {
-          busy.add(TimeSlot(t.scheduledStart!, end));
-        }
-      } else if (!t.autoSchedule) {
-        busy.add(TimeSlot(t.scheduledStart!, t.scheduledEnd!));
-      }
-    }
-    return busy;
-  }
-
-  List<TimeSlot> _mergeSlots(List<TimeSlot> slots) {
-    slots.sort((a, b) => a.start.compareTo(b.start));
-    List<TimeSlot> merged = [];
-    for (TimeSlot s in slots) {
-      if (merged.isNotEmpty && !s.start.isAfter(merged.last.end)) {
-        if (s.end.isAfter(merged.last.end)) {
-          merged[merged.length - 1] = TimeSlot(merged.last.start, s.end);
-        }
-      } else {
-        merged.add(s);
-      }
-    }
-    return merged;
-  }
-
-  /// Builds available scheduling windows for each day up to [horizonEnd].
-  List<TimeSlot> _buildHours(
-    AppSettings settings,
-    DateTime start,
-    DateTime horizonEnd,
-  ) {
-    List<TimeSlot> hours = [];
-    DateTime day = DateTime(start.year, start.month, start.day);
-    while (day.isBefore(horizonEnd)) {
-      DayHours h = settings.hoursFor(day.weekday);
-      if (h.enabled && h.endMin > h.startMin) {
-        DateTime s = atMinutes(day, h.startMin);
-        DateTime e = atMinutes(day, h.endMin);
-        if (s.isBefore(start)) s = start;
-        if (e.isAfter(s)) hours.add(TimeSlot(s, e));
-      }
-      day = DateTime(day.year, day.month, day.day + 1);
-    }
-    return hours;
-  }
-
-  /// Subtracts sorted, merged [busy] blocks from [hours].
-  List<TimeSlot> _subtract(List<TimeSlot> hours, List<TimeSlot> busy) {
-    List<TimeSlot> free = [];
-    for (TimeSlot h in hours) {
-      DateTime cursor = h.start;
-      for (TimeSlot b in busy) {
-        if (!b.end.isAfter(cursor)) continue;
-        if (!b.start.isBefore(h.end)) break;
-        if (b.start.isAfter(cursor)) free.add(TimeSlot(cursor, b.start));
-        if (b.end.isAfter(cursor)) cursor = b.end;
-      }
-      if (cursor.isBefore(h.end)) free.add(TimeSlot(cursor, h.end));
-    }
-    return free;
-  }
-
-  /// Minutes already scheduled per day from fixed and completed tasks.
+  // Minutes already scheduled per day from fixed and completed tasks
   Map<String, int> _baseLoad(List<Task> tasks) {
     Map<String, int> load = {};
     for (Task t in tasks) {
@@ -434,5 +433,15 @@ class SchedulerController {
       }
     }
     return load;
+  }
+
+  // Marks task as late, due soon, or on track
+  TaskStatus statusFor(DateTime end, DateTime? due, int bufferDays) {
+    if (due == null) return TaskStatus.onTrack;
+    if (end.isAfter(due)) return TaskStatus.late;
+    if (end.isAfter(due.subtract(Duration(days: bufferDays)))) {
+      return TaskStatus.dueSoon;
+    }
+    return TaskStatus.onTrack;
   }
 }

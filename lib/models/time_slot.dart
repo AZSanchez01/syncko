@@ -1,4 +1,4 @@
-/// A block of time [start, end). Used by the scheduler.
+// A block of time [start, end). Used by the scheduler
 class TimeSlot {
   final DateTime start;
   final DateTime end;
@@ -22,7 +22,7 @@ class TimeSlot {
 
 const int gridMinutes = 5;
 
-/// Round a time UP to the next 5 minutes.
+// Round a time UP to the next 5 minutes
 DateTime roundUpToGrid(DateTime t) {
   int total = t.hour * 60 + t.minute;
   if (t.second > 0 || t.millisecond > 0) total += 1;
@@ -30,14 +30,14 @@ DateTime roundUpToGrid(DateTime t) {
   return DateTime(t.year, t.month, t.day, 0, rounded);
 }
 
-/// "2026-11-23" style key, used to group by day.
+// "2026-11-23" style key, used to group by day
 String dayKey(DateTime d) {
   String m = d.month.toString().padLeft(2, '0');
   String day = d.day.toString().padLeft(2, '0');
   return '${d.year}-$m-$day';
 }
 
-/// Midnight of the same day plus [minutes] (works for 0 to 1440).
+// Midnight of the same day plus minutes (works for 0 to 1440)
 DateTime atMinutes(DateTime day, int minutes) {
   return DateTime(day.year, day.month, day.day, 0, minutes);
 }

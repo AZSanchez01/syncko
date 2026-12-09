@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Side-by-side layout on wide screens, stacked on narrow screens.
+// Side-by-side layout on wide screens, stacked on narrow screens
 class MonthLayout extends StatelessWidget {
   final Widget calendar;
   final Widget dayPanel;

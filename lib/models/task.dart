@@ -15,7 +15,7 @@ class Task {
   String courseId; // 'other' means no course
   TaskPriority priority;
   TaskCategory category;
-  bool autoSchedule; // true: scheduler picks time. false: fixed time.
+  bool autoSchedule; // true: scheduler picks time. false: fixed time
   int durationMin; // used when autoSchedule is true
   DateTime? scheduledStart;
   DateTime? scheduledEnd;

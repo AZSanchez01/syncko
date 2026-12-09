@@ -35,7 +35,7 @@ void main() async {
   await _registerBootReschedule();
   runApp(const SyncKoApp());
 
-  // Ask for notification permission after the first frame renders.
+  // Ask for notification permission after the first frame renders
   WidgetsBinding.instance.addPostFrameCallback((_) {
     unawaited(appController.requestNotificationsOnce());
   });
@@ -61,11 +61,11 @@ Future<void> _registerBootReschedule() async {
         requiresBatteryNotLow: false,
         requiresStorageNotLow: false,
       ),
-      // Keep existing schedule so relaunches don't reset the timer.
+      // Keep existing schedule so relaunches don't reset the timer
       existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
     );
   } else {
-    // On iOS, initialDelay acts as the repeat interval; skip if already registered.
+    // On iOS, initialDelay acts as the repeat interval; skip if already registered
     bool scheduled = false;
     try {
       scheduled = await Workmanager().isScheduledByUniqueName(

@@ -10,7 +10,7 @@ import 'app_theme.dart';
 import 'picker_widgets.dart';
 import 'ui_timing.dart';
 
-/// Returns the start/end times to save for an edited task.
+// Returns the start/end times to save for an edited task
 ({DateTime? start, DateTime? end}) resolveEditedTaskTimes({
   required bool autoSchedule,
   required DateTime? existingStart,
@@ -74,7 +74,7 @@ class _ItemFormContent extends StatefulWidget {
   final String? taskId;
   final String? eventId;
 
-  /// Initial auto-schedule state when creating a new task.
+  // Initial auto-schedule state when creating a new task
   final bool defaultAutoSchedule;
 
   const _ItemFormContent({

@@ -10,7 +10,7 @@ import '../models/priority.dart';
 import '../models/task.dart';
 import '../models/task_category.dart';
 
-/// Clears storage and loads sample courses, events, and tasks.
+// Clears storage and loads sample courses, events, and tasks
 Future<void> loadSampleDataInto({
   required StorageController storage,
   required TaskController tasks,

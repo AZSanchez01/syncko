@@ -14,7 +14,7 @@ class _NavItem {
   });
 }
 
-/// Shared bottom navigation bar for the four main screens.
+// Shared bottom navigation bar for the four main screens
 class AppNavigationBar extends StatelessWidget {
   final int currentIndex;
 

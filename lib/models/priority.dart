@@ -7,7 +7,7 @@ String priorityLabel(TaskPriority p) {
   return 'Normal';
 }
 
-/// How long before the deadline to remind.
+// How long before the deadline to remind
 List<Duration> reminderOffsets(TaskPriority priority) {
   List<int> days = [1]; // low
   if (priority == TaskPriority.urgent) days = [7, 5, 3, 1];

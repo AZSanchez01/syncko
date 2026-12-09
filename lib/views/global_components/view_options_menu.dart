@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app_routes.dart';
 
-/// Three-dot menu with optional day-count choices and Settings.
+// Three-dot menu with optional day-count choices and Settings
 class ViewOptionsMenu extends StatelessWidget {
   final List<int> dayOptions;
   final ValueChanged<int>? onDaySelected;

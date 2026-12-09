@@ -6,7 +6,7 @@ import '../../models/task.dart';
 import 'app_theme.dart';
 import 'picker_widgets.dart';
 
-/// Tile builders with drag, drop, and resize previews.
+// Tile builders with drag, drop, and resize previews
 TileComponents interactiveTileComponents() {
   return TileComponents(
     tileBuilder: buildCalendarTile,
@@ -16,7 +16,7 @@ TileComponents interactiveTileComponents() {
   );
 }
 
-/// Clips tile text without triggering overflow errors on short tiles.
+// Clips tile text without triggering overflow errors on short tiles
 Widget clippedTileContent(Widget child) {
   return ClipRRect(
     borderRadius: BorderRadius.circular(4),

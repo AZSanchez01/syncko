@@ -28,7 +28,7 @@ class EventController {
     return null;
   }
 
-  /// Moves an event. Returns the moved event, or null when [id] is unknown.
+  // Moves an event. Returns the moved event, or null if id is unknown
   Event? move(String id, DateTime start, DateTime end) {
     final Event? e = findById(id);
     if (e == null) return null;

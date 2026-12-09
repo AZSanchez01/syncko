@@ -39,7 +39,7 @@ class CourseController {
     return null;
   }
 
-  /// Moves a class slot. Returns the moved slot, or null when [id] is unknown.
+  // Moves a class slot. Returns the moved slot, or null if id is unknown
   ClassSlot? moveSlot(String id, int weekday, int startMin, int endMin) {
     for (final ClassSlot s in slots) {
       if (s.id == id) {
@@ -70,7 +70,7 @@ class CourseController {
     }
   }
 
-  /// Expand the weekly timetable into real dates between [from] and [to].
+  // Expand the weekly timetable into real dates between from and to
   List<ClassOccurrence> occurrencesBetween(DateTime from, DateTime to) {
     if (slots.isEmpty) return [];
     final courseById = {for (final c in courses) c.id: c};
